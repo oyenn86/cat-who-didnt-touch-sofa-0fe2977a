@@ -1,28 +1,45 @@
 """One image: the cat who definitely didn't touch the sofa.
 
-Writes the single entry image to /output/entry.png. The picture shows an
-orange tabby sitting beside a teal sofa, wearing a face of complete
-innocence (stuffing on its head and all), while the sofa behind it is
-shredded: claw tears, bursting stuffing, a cat-shaped dent, a toppled
-cushion and fur everywhere. The cushion tells one story; the cat's face
-tells another.
+The joke is in the contrast. The orange tabby sits upright beside the
+teal sofa with the calm, slightly wounded expression of a creature who
+has never touched furniture in its life -- never mind the tuft of
+stuffing balanced on its head. The sofa behind it, meanwhile, is a
+crime scene: claw tears down the cushions, stuffing bursting out, a
+cat-shaped dent pressed into the seat, a toppled cushion on the floor
+and orange fur scattered everywhere. The cushion tells one story; the
+cat's face tells another, and the cat is sticking to its version.
+
+This script writes that single picture to /output/entry.png. The
+source image (entry.jpg, 1024x1024 JPEG) already satisfies the
+bounty's size limit, so its bytes are copied out unchanged rather
+than re-encoded -- what you see is exactly the picture as drawn.
 """
 
-import os
 import shutil
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE / "entry.jpg"
+OUTPUT = Path("/output/entry.png")
+MAX_BYTES = 1024 * 1024  # 1 MiB
 
 
-def main():
-    # The gate wants one whole PNG/JPEG, at most 1 MiB, 1024x1024:
-    # entry.jpg is exactly that, so copy its bytes out unchanged.
-    source = os.path.join(HERE, "entry.jpg")
-    size = os.path.getsize(source)
-    assert 0 < size <= 1024 * 1024, size
-    os.makedirs("/output", exist_ok=True)
-    shutil.copyfile(source, "/output/entry.png")
-    print(f"wrote /output/entry.png ({size} bytes)")
+def main() -> None:
+    if not SOURCE.is_file():
+        raise FileNotFoundError(f"entry image missing: {SOURCE}")
+
+    size = SOURCE.stat().st_size
+    assert 0 < size <= MAX_BYTES, (
+        f"entry.jpg is {size} bytes; the limit is 1 MiB ({MAX_BYTES})"
+    )
+
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(SOURCE, OUTPUT)
+
+    # Confirm the copy landed whole before claiming success.
+    written = OUTPUT.stat().st_size
+    assert written == size, f"copy truncated: {written} of {size} bytes"
+    print(f"wrote {OUTPUT} ({written} bytes) -- the cat remains innocent")
 
 
 if __name__ == "__main__":
